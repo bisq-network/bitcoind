@@ -74,7 +74,9 @@ public class JsonRpcClient {
             JsonAdapter<R> jsonAdapter = rpcCall.getJsonAdapter();
             R parsedJsonResponse = jsonAdapter.fromJson(responseBody.source());
 
-            if (!rpcCall.isResponseValid(parsedJsonResponse)) {
+            if (parsedJsonResponse == null
+                    || parsedJsonResponse.getError() != null
+                    || !rpcCall.isResponseValid(parsedJsonResponse)) {
                 String message = "RPC Call to '" + rpcCall.getRpcMethodName() + "' failed. ";
                 if (parsedJsonResponse != null && parsedJsonResponse.getError() != null) {
                     message += parsedJsonResponse.getError().toString();

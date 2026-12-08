@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class JsonRpcClientTest {
 
@@ -62,5 +63,24 @@ public class JsonRpcClientTest {
 
         String authHeader = recordedRequest.getHeader(JsonRpcClient.AUTHORIZATION_HEADER_NAME);
         assertThat(authHeader).isNotNull();
+    }
+
+    @Test
+    void errorResponseThrowsEvenIfMethodValidationPasses() throws Exception {
+        try (MockWebServer errorServer = new MockWebServer()) {
+            String mockResponse = "{\"result\":null,\"error\":{\"code\":-8,\"message\":\"Block height out of range\"},\"id\":\"curltest\"}";
+            errorServer.enqueue(new MockResponse().setResponseCode(500).setBody(mockResponse));
+            errorServer.start();
+
+            JsonRpcEndpointSpec endpointSpec = new JsonRpcEndpointSpec(errorServer.url("/"), "bisq", "bisq");
+            JsonRpcClient jsonRpcClient = new JsonRpcClient(endpointSpec);
+
+            // isResponseValid of the dummy call always returns true, like the one of getblockhash
+            var rpcCall = new DummyGetBlockChainInfoRpcCall();
+            assertThatThrownBy(() -> jsonRpcClient.call(rpcCall))
+                    .isInstanceOf(RpcCallFailureException.class)
+                    .hasMessageContaining("code=-8")
+                    .hasMessageContaining("Block height out of range");
+        }
     }
 }
