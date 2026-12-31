@@ -31,7 +31,7 @@ public class BitcoindGetBlockHashRpcCall extends DaemonRpcCall<BitcoindGetBlockH
 
     @Override
     public boolean isResponseValid(JsonRpcStringResponse response) {
-        return true;
+        return response.getResult() != null;
     }
 
     @Override
